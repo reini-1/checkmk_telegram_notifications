@@ -1,4 +1,4 @@
-#!/usr/bin/env python2
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # Telegram
 
@@ -16,14 +16,14 @@ import requests
 from cmk.notification_plugins import utils
 
 
-tmpl_host_text = """$HOSTSTATE_EMOJI$ `$HOSTNAME$`
+tmpl_host_text = """$HOSTSTATE_EMOJI$ $HOSTNAME_FORMATTED$
 ```
 Host:     $HOSTNAME$
 Event:    $EVENT_TXT$
 Output:   $HOSTOUTPUT$
 ```"""
 
-tmpl_service_text = """$SERVICESTATE_EMOJI$ `$HOSTNAME$/$SERVICEDESC$`
+tmpl_service_text = """$SERVICESTATE_EMOJI$ $SERVICEDESC_FORMATTED$
 ```
 Host:     $HOSTNAME$
 Service:  $SERVICEDESC$
@@ -95,7 +95,7 @@ def send_telegram_message(token, chat_id, text):
     json = {
         "chat_id": chat_id,
         "disable_web_page_preview": True,
-        "parse_mode": "Markdown",
+        "parse_mode": "MarkdownV2",
         "text": text,
     }
     r = requests.post(url=url, json=json)
@@ -106,16 +106,24 @@ def send_telegram_message(token, chat_id, text):
                 r.status_code, r.text
             )
         )
-        return 1  # Temporary error to make Checkmk retry
+        sys.exit(2)
 
-    sys.stdout.write(
-        "Sent message to Telegram chat {}\n".format(chat_id)
-    )
-    return 0
-
+def extend_context(context):
+    if context.get('PARAMETER_URL_PREFIX'):
+        context["HOSTNAME_LINK"] = utils.host_url_from_context(context)
+        context["SERVICE_LINK"] = utils.service_url_from_context(context)
+        context["HOSTNAME_ESCAPED"] = context["HOSTNAME"].replace('.', '\.')
+        context["SERVICEDESC_ESCAPED"] = context["SERVICEDESC"].replace('.', '\.')
+        context["HOSTNAME_FORMATTED"] = '[%s](%s)' % (context["HOSTNAME_ESCAPED"], context["HOSTNAME_LINK"])
+        context["SERVICEDESC_FORMATTED"] = '[%s/%s](%s)' % (context["HOSTNAME_ESCAPED"], context["SERVICEDESC_ESCAPED"], context["SERVICE_LINK"])
+    else:
+        context["HOSTNAME_FORMATTED"] = '`%s`' % (context["HOSTNAME"])
+        context["SERVICEDESC_FORMATTED"] = '`%s/%s`' % (context["HOSTNAME"], context["SERVICEDESC"])
+                                                     
 
 def main():
     context = utils.collect_context()
+    extend_context(context)
     token = context["PARAMETER_BOT_TOKEN"]
     chat_id = context["PARAMETER_CHAT_ID"]
     text = construct_message_text(context)

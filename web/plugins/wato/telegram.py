@@ -1,4 +1,4 @@
-#!/usr/bin/env python2
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 
 # SPDX-FileCopyrightText: 2021 Stefan Gehn <stefan+cmk@srcbox.net>
@@ -38,6 +38,23 @@ class NotificationParameterTelegram(NotificationParameter):
                         size=24,
                         allow_empty=False,
                     ),
+                ),
+                (
+                    "url_prefix",
+                    TextAscii(
+                        title=_("URL prefix for links to Checkmk"),
+                        help=_(
+                            "If you specify an URL prefix here, then notifications are armed "
+                            "with hyperlinks to your Check_MK GUI, so the recipient of the message "
+                            "can directly visit the host or service in question in Check_MK. "
+                            "Specify an absolute URL including the <tt>.../check_mk/</tt>"
+                        ),
+                        regex="^(http|https)://.*/check_mk/$",
+                        regex_error=_("The URL must begin with <tt>http</tt> or "
+                                   "<tt>https</tt> and end with <tt>/check_mk/</tt>."),
+                        size=64,
+                        allow_empty=True,
+                    )
                 ),
             ],
         )
